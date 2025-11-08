@@ -1,0 +1,211 @@
+/* YouTube-Style Sidebar */
+.sidebar {
+  position: fixed;
+  top: 56px;
+  left: 0;
+  bottom: 0;
+  width: 240px;
+  background-color: #fff;
+  border-right: 1px solid #e5e5e5;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.2s, transform 0.2s;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar.closed {
+  width: 72px;
+}
+
+.sidebar-nav {
+  padding: 12px 0;
+  flex: 1;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 24px;
+  color: #030303;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  white-space: nowrap;
+}
+
+.sidebar-item:hover {
+  background-color: #f5f5f5;
+}
+
+.sidebar-item.active {
+  background-color: #f0f0f0;
+  border-left-color: #1c62b9;
+  font-weight: 600;
+}
+
+.sidebar-icon {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.2s;
+}
+
+.sidebar.closed .sidebar-label {
+  opacity: 0;
+  width: 0;
+}
+
+.sidebar.closed .sidebar-item {
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+}
+
+/* Sidebar Footer with Role Badge */
+.sidebar-footer {
+  padding: 16px 12px;
+  border-top: 1px solid #e5e5e5;
+  display: flex;
+  justify-content: center;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  text-align: center;
+  transition: transform 0.2s;
+}
+
+.role-badge:hover {
+  transform: scale(1.05);
+}
+
+.role-volunteer {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+}
+
+.role-organizer {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(240, 147, 251, 0.4);
+}
+
+.role-ngo {
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  color: #333;
+  box-shadow: 0 2px 8px rgba(250, 112, 154, 0.4);
+}
+
+.role-admin {
+  background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+  color: white;
+  box-shadow: 0 2px 8px rgba(48, 207, 208, 0.4);
+}
+
+.sidebar.closed .role-badge {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  padding: 8px 6px;
+}
+
+/* Scrollbar Styling */
+.sidebar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background-color: #d0d0d0;
+  border-radius: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: #b0b0b0;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .sidebar {
+    transform: translateX(0);
+  }
+
+  .sidebar.closed {
+    transform: translateX(-240px);
+    width: 240px;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 240px;
+    transform: translateX(-240px);
+    box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar.closed {
+    transform: translateX(-240px);
+  }
+}
+
+/* Dark Mode Support (Optional) */
+@media (prefers-color-scheme: dark) {
+  .sidebar {
+    background-color: #212121;
+    border-right-color: #303030;
+  }
+
+  .sidebar-item {
+    color: #fff;
+  }
+
+  .sidebar-item:hover {
+    background-color: #383838;
+  }
+
+  .sidebar-item.active {
+    background-color: #303030;
+    border-left-color: #3ea6ff;
+  }
+
+  .sidebar-footer {
+    border-top-color: #404040;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb {
+    background-color: #505050;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb:hover {
+    background-color: #606060;
+  }
+}

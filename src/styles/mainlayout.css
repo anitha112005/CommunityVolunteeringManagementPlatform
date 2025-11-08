@@ -1,0 +1,63 @@
+/* Main Layout Container */
+.main-layout {
+  min-height: 100vh;
+  background-color: #f9f9f9;
+}
+
+.layout-container {
+  display: flex;
+  padding-top: 56px; /* Header height */
+}
+
+/* Main Content Area */
+.main-content {
+  flex: 1;
+  margin-left: 240px;
+  min-height: calc(100vh - 56px);
+  transition: margin-left 0.2s;
+  background-color: #f9f9f9;
+}
+
+.main-content.sidebar-closed {
+  margin-left: 72px;
+}
+
+.content-wrapper {
+  padding: 24px;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .main-content.sidebar-closed {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    margin-left: 0;
+  }
+
+  .content-wrapper {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .content-wrapper {
+    padding: 12px;
+  }
+}
+
+/* Dark Mode Support (Optional) */
+@media (prefers-color-scheme: dark) {
+  .main-layout {
+    background-color: #181818;
+  }
+
+  .main-content {
+    background-color: #181818;
+  }
+}

@@ -1,0 +1,437 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import api from '../utils/api';
+import RatingGraph from '../components/RatingGraph';
+import BadgesPanel from '../components/BadgesPanel';
+import Leaderboard from '../components/Leaderboard';
+import '../styles/dashboard.css';
+
+const VolunteerDashboard = () => {
+  const { user } = useAuth();
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      const data = await api.getDashboard();
+      setDashboardData(data);
+    } catch (error) {
+      console.error('Failed to fetch dashboard data:', error);
+      // Set default data if API fails
+      setDashboardData({
+        totalHours: user?.totalHours || 0,
+        eventsAttended: user?.eventsAttended?.length || 0,
+        certificates: user?.certificates?.length || 0,
+        upcomingEvents: []
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Calculate profile completion score
+  const calculateProfileScore = () => {
+    const weights = {
+      name: 10,
+      email: 10,
+      phone: 15,
+      bio: 20,
+      address: 15,
+      skills: 15,
+      interests: 15
+    };
+
+    let totalScore = 0;
+    let maxScore = 100;
+
+    if (user?.name) totalScore += weights.name;
+    if (user?.email) totalScore += weights.email;
+    if (user?.phone && user.phone.trim()) totalScore += weights.phone;
+    if (user?.bio && user.bio.trim()) totalScore += weights.bio;
+    if (user?.address && user.address.trim()) totalScore += weights.address;
+    if (user?.skills && user.skills.length > 0) totalScore += weights.skills;
+    if (user?.interests && user.interests.length > 0) totalScore += weights.interests;
+
+    return Math.round(totalScore);
+  };
+
+  const profileScore = calculateProfileScore();
+
+  if (loading) {
+    return <div className="dashboard">Loading dashboard...</div>;
+  }
+
+  return (
+    <div className="dashboard">
+      <div className="dashboard-header">
+        <h1 className="dashboard-title">Welcome back, {user?.name}! 👋</h1>
+        <p className="dashboard-subtitle">Your volunteer journey at a glance</p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Total Hours</span>
+            <span className="stat-icon">⏱️</span>
+          </div>
+          <div className="stat-value">{dashboardData?.totalHours || 0}</div>
+          <div className="stat-change positive">
+            <span>↑</span> Keep up the great work!
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Events Attended</span>
+            <span className="stat-icon">📅</span>
+          </div>
+          <div className="stat-value">{dashboardData?.eventsAttended || 0}</div>
+          <div className="stat-change neutral">
+            All time participation
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Certificates</span>
+            <span className="stat-icon">🏆</span>
+          </div>
+          <div className="stat-value">{dashboardData?.certificates || 0}</div>
+          <div className="stat-change neutral">
+            Achievements earned
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-header">
+            <span className="stat-label">Profile Score</span>
+            <span className="stat-icon">⭐</span>
+          </div>
+          <div className="stat-value">{profileScore}%</div>
+          <div className="stat-change positive">
+            <span>↑</span> {profileScore >= 85 ? 'Almost complete!' : 'Keep building!'}
+          </div>
+        </div>
+      </div>
+
+      {/* Upcoming Events Section */}
+      <div className="dashboard-section">
+        <div className="section-header">
+          <h2 className="section-title">
+            <span className="section-title-icon">🎯</span>
+            Upcoming Events
+          </h2>
+          <Link to="/dashboard/events" className="section-action">
+            Browse All Events →
+          </Link>
+        </div>
+
+        {dashboardData?.upcomingEvents?.length > 0 ? (
+          <div style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', 
+            gap: '20px' 
+          }}>
+            {dashboardData.upcomingEvents
+              .filter(event => {
+                // Extra safety: Filter out events that have already ended
+                const eventEndDate = new Date(event.dateEnd)
+                const now = new Date()
+                return eventEndDate > now
+              })
+              .map((event) => {
+              const eventStartDate = new Date(event.dateStart)
+              const eventEndDate = new Date(event.dateEnd)
+              const today = new Date()
+              const isOngoing = eventStartDate <= today && eventEndDate >= today
+              const daysUntil = Math.ceil((eventStartDate - today) / (1000 * 60 * 60 * 24))
+
+              return (
+                <div 
+                  key={event._id} 
+                  style={{
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '12px',
+                    padding: '20px',
+                    backgroundColor: 'white',
+                    transition: 'all 0.2s',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#16a085'
+                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)'
+                    e.currentTarget.style.transform = 'translateY(-2px)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = '#e5e7eb'
+                    e.currentTarget.style.boxShadow = 'none'
+                    e.currentTarget.style.transform = 'translateY(0)'
+                  }}
+                >
+                  {/* Event Status Badge */}
+                  {isOngoing ? (
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      backgroundColor: '#d1fae5',
+                      color: '#10b981',
+                      marginBottom: '12px'
+                    }}>
+                      🔴 HAPPENING NOW
+                    </span>
+                  ) : daysUntil <= 7 ? (
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      backgroundColor: '#fef3c7',
+                      color: '#f59e0b',
+                      marginBottom: '12px'
+                    }}>
+                      🔥 UPCOMING SOON
+                    </span>
+                  ) : (
+                    <span style={{
+                      display: 'inline-block',
+                      padding: '4px 10px',
+                      borderRadius: '12px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      backgroundColor: '#dbeafe',
+                      color: '#3b82f6',
+                      marginBottom: '12px'
+                    }}>
+                      📅 UPCOMING
+                    </span>
+                  )}
+
+                  <h3 style={{ 
+                    margin: '0 0 12px 0',
+                    fontSize: '18px',
+                    fontWeight: '700',
+                    color: '#1f2937',
+                    lineHeight: '1.4'
+                  }}>
+                    {event.title}
+                  </h3>
+
+                  <p style={{
+                    margin: '0 0 16px 0',
+                    fontSize: '14px',
+                    color: '#6b7280',
+                    lineHeight: '1.5',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical'
+                  }}>
+                    {event.description || 'Join us for this amazing volunteering opportunity!'}
+                  </p>
+
+                  <div style={{ 
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    fontSize: '13px',
+                    color: '#6b7280',
+                    marginBottom: '16px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>📅</span>
+                      <span style={{ fontWeight: '500' }}>
+                        {eventStartDate.toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>📍</span>
+                      <span style={{ fontWeight: '500' }}>{event.location}</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>👥</span>
+                      <span style={{ fontWeight: '500' }}>
+                        {event.registeredCount || 0}/{event.capacity} registered
+                      </span>
+                    </div>
+                    {event.organizer && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span>🏢</span>
+                        <span style={{ fontWeight: '500' }}>
+                          {event.organizer.organizationName || event.organizer.name}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{
+                    display: 'flex',
+                    gap: '8px',
+                    paddingTop: '12px',
+                    borderTop: '1px solid #f3f4f6'
+                  }}>
+                    {event.category && (
+                      <span style={{
+                        padding: '4px 8px',
+                        borderRadius: '6px',
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        backgroundColor: '#f3f4f6',
+                        color: '#6b7280'
+                      }}>
+                        {event.category}
+                      </span>
+                    )}
+                    <span style={{
+                      padding: '4px 8px',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: '600',
+                      backgroundColor: event.registeredCount >= event.capacity ? '#fee2e2' : '#d1fae5',
+                      color: event.registeredCount >= event.capacity ? '#ef4444' : '#10b981'
+                    }}>
+                      {event.registeredCount >= event.capacity ? 'Full' : 'Open'}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 20px',
+            backgroundColor: '#f9fafb',
+            borderRadius: '12px'
+          }}>
+            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📭</div>
+            <h3 style={{ margin: '0 0 8px 0', color: '#1f2937', fontSize: '20px', fontWeight: '700' }}>
+              No Upcoming Events
+            </h3>
+            <p style={{ color: '#6b7280', marginBottom: '24px', fontSize: '14px' }}>
+              Browse available opportunities and register for events!
+            </p>
+            <Link 
+              to="/dashboard/events" 
+              style={{
+                display: 'inline-block',
+                padding: '12px 24px',
+                backgroundColor: '#16a085',
+                color: 'white',
+                borderRadius: '8px',
+                textDecoration: 'none',
+                fontWeight: '600',
+                fontSize: '14px'
+              }}
+            >
+              Find Events
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* My Registrations Section */}
+      <div className="dashboard-section">
+        <div className="section-header">
+          <h2 className="section-title">
+            <span className="section-title-icon">📝</span>
+            My Registrations
+          </h2>
+          <Link to="/my-registrations" className="section-action">
+            View All →
+          </Link>
+        </div>
+
+        <div className="empty-state">
+          <div className="empty-state-icon">📋</div>
+          <h3 className="empty-state-title">No Active Registrations</h3>
+          <p className="empty-state-text">Register for events to see them here</p>
+        </div>
+      </div>
+
+      {/* Rating & Achievements Section */}
+      <div className="dashboard-section">
+        <div className="section-header">
+          <h2 className="section-title">
+            <span className="section-title-icon">🎮</span>
+            Rating & Achievements
+          </h2>
+          <Link to="/profile" className="section-action">
+            View Full Profile →
+          </Link>
+        </div>
+
+        {/* Rating Graph */}
+        <div style={{ marginBottom: '32px' }}>
+          <RatingGraph />
+        </div>
+
+        {/* Two Column Layout: Badges & Leaderboard */}
+        <div style={{ 
+          display: 'grid', 
+          gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', 
+          gap: '24px',
+          marginTop: '24px'
+        }}>
+          {/* Badges Panel */}
+          <div>
+            <BadgesPanel />
+          </div>
+
+          {/* Mini Leaderboard */}
+          <div>
+            <Leaderboard limit={10} />
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions */}
+      <div className="dashboard-section">
+        <div className="section-header">
+          <h2 className="section-title">
+            <span className="section-title-icon">⚡</span>
+            Quick Actions
+          </h2>
+        </div>
+
+        <div className="events-grid">
+          <Link to="/events" className="event-card-mini" style={{ textDecoration: 'none' }}>
+            <h3 className="event-title">🎯 Browse Events</h3>
+            <p className="event-meta-item">Find and register for volunteer opportunities</p>
+          </Link>
+
+          <Link to="/attendance" className="event-card-mini" style={{ textDecoration: 'none' }}>
+            <h3 className="event-title">✅ Mark Attendance</h3>
+            <p className="event-meta-item">Check in to events using QR code</p>
+          </Link>
+
+          <Link to="/certificates" className="event-card-mini" style={{ textDecoration: 'none' }}>
+            <h3 className="event-title">🏆 View Certificates</h3>
+            <p className="event-meta-item">Download your achievement certificates</p>
+          </Link>
+
+          <Link to="/profile" className="event-card-mini" style={{ textDecoration: 'none' }}>
+            <h3 className="event-title">👤 Update Profile</h3>
+            <p className="event-meta-item">Edit your skills and preferences</p>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default VolunteerDashboard;

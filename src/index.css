@@ -1,0 +1,8 @@
+/* Minimal reset – actual theme lives in styles/site.css */
+* { box-sizing: border-box }
+html { 
+  height: 100%;
+  scroll-behavior: smooth;
+}
+body, #root { height: 100% }
+body { margin: 0 }
